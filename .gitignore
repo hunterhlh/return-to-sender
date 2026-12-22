@@ -1,0 +1,6 @@
+.godot/
+__pycache__/
+.DS_Store
+build/
+*.p8
+*.keystore

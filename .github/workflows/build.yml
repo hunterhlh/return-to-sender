@@ -1,0 +1,65 @@
+name: Build phone apps
+on:
+  workflow_dispatch:
+    inputs:
+      upload: {description: "Upload the iPhone build to TestFlight", type: boolean, default: true}
+env:
+  GODOT: 4.6-stable
+  TDIR: 4.6.stable
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and its iPhone template
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -sSL -o g.zip $B/Godot_v${GODOT}_macos.universal.zip && unzip -q g.zip -d "$RUNNER_TEMP"
+          curl -sSL -o t.tpz $B/Godot_v${GODOT}_export_templates.tpz
+          D="$HOME/Library/Application Support/Godot/export_templates/$TDIR"; mkdir -p "$D"
+          unzip -qoj t.tpz templates/ios.zip templates/version.txt -d "$D"; rm g.zip t.tpz
+      - name: Export the Xcode project
+        run: |
+          sed -i '' "s#^application/version=.*#application/version=\"${{ github.run_number }}\"#" export_presets.cfg
+          G="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"; mkdir -p build/ios
+          "$G" --headless --path . --import || true
+          "$G" --headless --path . --export-release iOS
+          test -d build/ios/ReturnToSender.xcodeproj
+      - name: Archive, sign and upload
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.p8"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project build/ios/ReturnToSender.xcodeproj -scheme ReturnToSender -configuration Release -destination 'generic/platform=iOS' -archivePath build/app.xcarchive archive CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" PROVISIONING_PROFILE_SPECIFIER="" DEVELOPMENT_TEAM=G2FB4HUCCR "${AUTH[@]}"
+          DEST=$([ "${{ inputs.upload }}" = true ] && echo upload || echo export)
+          cat > opts.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>$DEST</string><key>teamID</key><string>G2FB4HUCCR</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist opts.plist -exportPath build/out "${AUTH[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - name: Export a test APK
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -sSL -o g.zip $B/Godot_v${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v${GODOT}_linux.x86_64 /tmp/godot
+          curl -sSL -o t.tpz $B/Godot_v${GODOT}_export_templates.tpz
+          D=~/.local/share/godot/export_templates/$TDIR; mkdir -p $D ~/.config/godot build
+          unzip -qoj t.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d $D; rm g.zip t.tpz
+          keytool -genkeypair -keyalg RSA -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "/tmp/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.6.tres
+          /tmp/godot --headless --path . --import || true
+          /tmp/godot --headless --path . --export-debug Android build/ReturnToSender.apk
+          test -s build/ReturnToSender.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: ReturnToSender-apk, path: build/ReturnToSender.apk}
