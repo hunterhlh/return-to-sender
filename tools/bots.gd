@@ -68,9 +68,9 @@ func play(s,skill:float,rng:RandomNumberGenerator)->void:
 				var good:=false; var bad:=false; var natural:=1e9
 				var g:float=s.rd.g; var tt:float=(s.vy+sqrt(s.vy*s.vy+2.0*g*maxf(0.1,s.y-2.0)))/g; natural=s.x+s.vx*tt
 				for e in s.ents:
-					if e.dead or e.air: continue
-					if e.k==s.rd.haz and absf(e.x-natural)<3.0: bad=true
-					if e.k!=s.rd.haz and e.hit<0.0:
+					if e.dead or (e.air and not e.k in s.PLAT): continue
+					if e.k in s.HAZ and absf(e.x-natural)<3.0: bad=true
+					if not e.k in s.HAZ and e.hit<0.0 and (e.k!="manhole" or s.steaming(e)):
 						if absf(e.x-natural)<2.2: good=true
 						if absf(e.x-land)<1.5 and s.vy<8.0 and s.y>4.0 and s.stomps>0 and (s.stomps>1 or not good): s.stomp(); break
 				if not s.stomping and s.vy<0.0 and s.y<4.0 and not good: glide=true

@@ -13,7 +13,7 @@ func new_sim()->void:
 	after=0.0; sim=Sim.new(); var r:=int(S.d.route); var t:=int(S.d.tier); sim.setup(r,t,S.mods_for(r,t),S.d.gates.get(S.key(r,t),[])); world.bind_sim(sim); world.show_box=false; dl={}; offered=false; settled=false
 func to_home()->void: mode="home"; get_tree().paused=false; new_sim(); world.aim=false; ui.close(); ui.build_home()
 func to_aim()->void:
-	mode="aim"; aim_t=randf()*1.5; guard=.12; world.aim=true; ui.home.visible=false; ui.close(); ui.hud.visible=true; ui.hint_l.text="Tap when the arrow hits green!" if S.d.runs<3 else ""
+	mode="aim"; aim_t=randf()*1.5; guard=.12; world.aim=true; ui.home.visible=false; ui.close(); ui.hud.visible=true; ui.hint_l.text="Tap when the arrow hits green!" if S.d.runs<3 else ("" if S.d.best.has(S.key(int(S.d.route),0)) else sim.rd.trick)
 func again()->void: new_sim(); to_aim()
 func pause()->void:
 	if mode=="fly" and not get_tree().paused: get_tree().paused=true; ui.pause_panel()
@@ -67,7 +67,7 @@ func tutorial()->void:
 	if hint!="" or sim.state!="fly": return
 	if int(S.d.tut)<1 and sim.vy<2.0 and sim.y>4.0 and sim.stomps>0:
 		var land:=sim.x+sim.vx*(sim.y-2.0)/46.0
-		for e in sim.ents: if not e.dead and not e.air and e.k!=sim.rd.haz and absf(e.x-land)<1.1: hint="stomp"; ui.hint_l.text="TAP to stomp on it!"; return
+		for e in sim.ents: if not e.dead and not e.air and not e.k in Sim.HAZ and absf(e.x-land)<1.1: hint="stomp"; ui.hint_l.text="TAP to stomp on it!"; return
 	elif int(S.d.tut)<3 and sim.max_fuel>0.0 and sim.vy<-4.0 and sim.y<7.0 and sim.y>2.5: hint="glide"; ui.hint_l.text="HOLD the left side to glide!"
 
 func drain()->void:
@@ -98,12 +98,43 @@ func on(n:String,a:float,b:float,c:float)->void:
 		"pickup","rocket": Snd.play("rocket"); Snd.buzz(30); w.shake=maxf(w.shake,.6); w.burst(a,b,Color("#ff8a2e"),16,1.5); w.squash(-9.0); w.spin=5; w.say("WHOOSH!",a,b+2.5,46,Color("#ffb46a"))
 		"fever": Snd.play("fever"); Snd.buzz(60); w.shake=.8; freeze=.12; w.burst(a,b,Color("#ffb02e"),30,2.4); w.say("PRIORITY MODE!",a+4,b+4,66,Color("#ffd94a"),1.3)
 		"smash": Snd.play("pop"); w.debris(a,b,10,[Color("#8a6a55"),Color.WHITE,Color("#ffb43d")]); w.say("SMASH!",a,b+3,40,Color("#ffb46a"))
-		"gate_break": Snd.play("gate_break"); Snd.buzz(80); w.shake=1.15; freeze=.11; w.debris(a,3,40,World.DEBRIS,1.7); w.debris(a,6,16,World.DEBRIS,1.4); w.burst(a,b,Color.WHITE,24,2.2); w.say("CLEARED CUSTOMS!",a+4,8,60,Color("#7dffa0"),1.2)
-		"gate_hit": Snd.play("gate_hit"); Snd.buzz(60); w.shake=1.0; w.debris(a-1,b,14,World.DEBRIS); w.burst(a-1,b,Color("#ff5a45"),14,1.5); w.face="ouch"; w.face_t=3; w.spin=-6; w.say("%d%% LEFT"%int(ceil(c*100)),a-3,b+4,56,Color("#ffb0a5"),1.4)
+		"gate_break": Snd.play("gate_break"); Snd.buzz(80); w.shake=1.15; freeze=.11; w.debris(a,3,40,World.GATE_BITS[sim.rd.gate],1.7); w.debris(a,6,16,World.GATE_BITS[sim.rd.gate],1.4); w.burst(a,b,Color.WHITE,24,2.2); w.say({"":"CLEARED CUSTOMS!","_city":"TOLL PAID!","_desert":"YEEHAW!","_snow":"ICE BREAKER!","_moon":"AIRLOCK OPEN!"}[sim.rd.gate],a+4,8,60,Color("#7dffa0"),1.2)
+		"gate_hit": Snd.play("gate_hit"); Snd.buzz(60); w.shake=1.0; w.debris(a-1,b,14,World.GATE_BITS[sim.rd.gate]); w.burst(a-1,b,Color("#ff5a45"),14,1.5); w.face="ouch"; w.face_t=3; w.spin=-6; w.say("%d%% LEFT"%int(ceil(c*100)),a-3,b+4,56,Color("#ffb0a5"),1.4)
 		"kind_dog": Snd.play("bark",randf_range(.9,1.15))
 		"kind_truck": Snd.play("honk")
 		"kind_pool","kind_hydrant": Snd.play("splash"); for i in 14: w.puff("puff",a+randf_range(-1,1),b,randf_range(-9,9),randf_range(6,18),randf_range(.4,1.0),.7,Color(.45,.8,1.0,.9),false,28)
-		"kind_pirate": w.say("GOTCHA!",a,b+3.4,40,Color("#d9b8ff")); w.debris(a,1.5,8,[Color("#5a3fb0"),Color("#2a2440"),Color("#ffc22e")])
+		"kind_thief": w.say("GOTCHA!",a,b+3.4,40,Color("#d9b8ff")); w.debris(a,1.5,8,[Color("#d99a55"),Color("#f7e2b5"),Color("#ffc22e")])
+		"kind_taxi": Snd.play("honk",1.25); w.say("TAXI!",a,b+4.0,44,Color("#ffd94a"))
+		"kind_hotdog": Snd.play("pop"); w.say("YUM!",a,b+4.2,42,Color("#ffd94a")); w.debris(a,b+2.4,10,[Color("#ffd21f"),Color("#e5392f"),Color("#e9a45a")],.7)
+		"kind_manhole":
+			Snd.play("rocket",1.4,-4.0); w.say("STEAMED!",a,b+3.0,44)
+			for i in 12: w.puff("puff",a+randf_range(-.6,.6),.5,randf_range(-3,3),randf_range(10,24),randf_range(1.0,2.2),.8,Color(1,1,1,.8),false,0,0,1.8)
+		"kind_awning": Snd.play("stomp",1.3)
+		"kind_armadillo": w.say("ROLL OUT!",a,b+3.0,40,Color("#ffe0b0")); w.dust(a,10,1.3)
+		"kind_ramp": Snd.play("rocket",1.2,-3.0); w.say("RAMP IT!",a,b+4.0,48,Color("#ffb46a")); w.dust(a,10,1.2)
+		"kind_barrel": Snd.play("gate_hit",.8); Snd.buzz(60); w.shake=1.0; w.burst(a,b+1.0,Color("#ff8a2e"),26,2.3); w.debris(a,1.5,18,[Color("#e5392f"),Color("#4a3a30"),Color("#ffc22e")]); w.say("KABOOM!",a,b+4.6,60,Color("#ffb46a"),1.0)
+		"kind_tumbleweed": w.debris(a,b+1.0,14,[Color("#c79a55"),Color("#a87a3c"),Color("#dcb670")],.5)
+		"kind_seal": Snd.play("bark",1.5); w.say("ARF!",a,b+4.4,42,Color("#cfe6ff"))
+		"kind_penguin": Snd.play("pop",1.0+minf(.6,sim.combo*.06)); w.puff("rect",a,1.0,randf_range(8,20),randf_range(12,22),.9,1.2,Color("#2a3150"),false,28,9); w.dust(a,4)
+		"strike": Snd.play("delivered",1.3,-4.0); Snd.buzz(50); w.shake=.7; w.confetti(a,b,40); w.say("STRIKE! +%d"%int(c),a+3,b+4.0,68,Color("#ffe14d"),1.3)
+		"kind_chair": Snd.play("star",.8,-6.0)
+		"kind_goo": Snd.play("splash",.7); w.debris(a,b+.8,14,[Color("#ff5fd2"),Color("#ff9ae6")],.7); w.say("BOING!",a,b+3.0,48,Color("#ffb0ee"))
+		"kind_rover": Snd.play("honk",.8)
+		"kind_alien": w.say("BLORP!",a,b+4.0,38,Color("#b8ff9a"))
+		"kind_owl","kind_vulture":
+			for i in 7: w.puff("puff",a,b,randf_range(-6,6),randf_range(-2,6),.8,.8,Color("#f4f8ff") if n=="kind_owl" else Color("#5a4a58"),false,5)
+		"kind_satellite": Snd.play("gate_hit",1.8,-8.0); w.debris(a,b,12,[Color("#ffb81f"),Color("#2f5fd6"),Color("#e8ecf8")],.8)
+		"kind_snowball": w.debris(a,1.2,18,[Color.WHITE,Color("#d3e4f5")],1.0); w.dust(a,12,1.4)
+		"kind_meteor","crater": Snd.play("gate_hit",.9,-2.0); w.shake=maxf(w.shake,.5); w.burst(a,b+.5,Color("#ff8a2e"),12,1.4); w.debris(a,b+.5,12,[Color("#5a4a66"),Color("#ff8a2a")])
+		"meteor": Snd.play("rocket",.7,-6.0); w.say("INCOMING!",a-4,14,44,Color("#ff9a7a"),.7)
+		"ride": Snd.play("star"); w.squash(-6.0); w.spin=0; w.say("HITCHED A RIDE! +%d"%int(c),a,b+2.5,46,Color("#9fe8ff"),1.2)
+		"drop": Snd.play("stomp",1.2,-3.0); w.spin=6
+		"portal":
+			Snd.play("fever",1.4,-4.0); Snd.buzz(40); w.burst(a,b,Color("#7ac8ff"),18,1.8); w.burst(c,b,Color("#c58bff"),22,2.2); w.trail.clear(); w.cam=c-6.0; w.cam_last=w.cam; freeze=.05; w.say("WARP! +%d m"%int(c-a),c,b+3.5,58,Color("#c9b8ff"),1.2)
+		"lift_twister": Snd.play("rocket",.8,-3.0); w.spin=18; w.say("TWISTER!",a,b+4.0,52,Color("#ffd9a0"),1.0)
+		"lift_ufo": Snd.play("fever",1.7,-7.0); w.spin=4; w.say("BEAM ME UP!",a,b+4.0,50,Color("#b8ff9a"),1.0)
+		"slide":
+			for i in 3: w.puff("spark",a,.2,randf_range(-8,-2),randf_range(1,5),.9,.3,Color("#d4f5ff"),true)
 		"kind_balloon": Snd.play("pop"); w.confetti(a,b,12)
 		"kind_pigeon": for i in 7: w.puff("puff",a,b,randf_range(-6,6),randf_range(-2,6),.7,.8,Color("#c4cee8"),false,5)
 		"kind_snowman": w.dust(a,14,1.5)

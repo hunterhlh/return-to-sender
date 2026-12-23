@@ -29,3 +29,4 @@ func go()->void:
 	for p in ["upgrades_panel","boxes_panel","routes_panel","stamps_panel","goals_panel","daily_panel","club_panel","settings_panel"]: g.ui.call(p); await wait(.4); await snap("10_"+p)
 	g.ui.night_panel(420); await wait(.4); await snap("11_night"); g.ui.revive_panel(84,func():pass,func():pass); await wait(.4); await snap("12_revive"); quit()
 func D_goal(r)->float: return root.get_node("D").ROUTES[r].dist[0]
+

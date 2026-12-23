@@ -24,25 +24,25 @@ const BOXES := [
 ]
 ## g gravity, pay coin multiplier, spots = ground bouncers, haz = hazard, dist = the three deliveries (metres)
 const ROUTES := [
-	{"id":"suburb","name":"Maple Street","g":30.0,"pay":1.0,"spots":["trampoline","dog","pool","hydrant","truck"],"haz":"hedgehog","dist":[350,600,950],"sky":["#37a4f2","#c9efff"],"haze":"#bfe8ff","dust":"#b9e29a"},
-	{"id":"city","name":"Downtown","g":30.0,"pay":2.0,"spots":["truck","trampoline","hydrant","dog","truck"],"haz":"hedgehog","dist":[1150,1600,2050],"sky":["#5546c9","#ffb9ae"],"haze":"#e3a9c9","dust":"#d9d3ea"},
-	{"id":"desert","name":"Cactus Highway","g":30.0,"pay":3.7,"spots":["truck","trampoline","pool","truck"],"haz":"cactus","dist":[2100,2600,3150],"sky":["#ff7f50","#ffe6a6"],"haze":"#ffd094","dust":"#f3c088"},
-	{"id":"snow","name":"Frostbite Pass","g":30.0,"pay":7.0,"spots":["snowman","truck","trampoline","snowman"],"haz":"icespike","dist":[3000,3500,4100],"sky":["#3d86e8","#e4f5ff"],"haze":"#d8ecff","dust":"#ffffff"},
-	{"id":"moon","name":"Moon Base","g":21.0,"pay":12.5,"spots":["alien","trampoline","alien","truck"],"haz":"crystal","dist":[4000,4700,5400],"sky":["#160d3d","#7a45b5"],"haze":"#8a62c9","dust":"#cfc6ee"},
+	{"id":"suburb","name":"Maple Street","g":30.0,"pay":1.0,"segs":[["trampoline","dog","pool","trampoline"],["hydrant","truck","dog","pool"],["truck","trampoline","hydrant","pool","dog"]],"haz":["hedgehog","mower"],"air":["pigeon","pigeon","balloon"],"thief":"pirate","gate":"","trick":"Trampolines, dogs and one very angry mower","dist":[350,600,950],"sky":["#37a4f2","#c9efff"],"haze":"#bfe8ff","dust":"#b9e29a"},
+	{"id":"city","name":"Downtown","g":30.0,"pay":2.0,"segs":[["taxi","hotdog","manhole","taxi"],["manhole","awning","awning","hotdog"],["taxi","awning","manhole","hotdog"]],"haz":["barricade"],"air":["pigeon","heli","balloon"],"thief":"pirate_city","gate":"_city","trick":"Ride taxis, catch the steam, grab a helicopter","dist":[1150,1600,2050],"sky":["#5546c9","#ffb9ae"],"haze":"#e3a9c9","dust":"#d9d3ea"},
+	{"id":"desert","name":"Cactus Highway","g":30.0,"pay":3.7,"segs":[["armadillo","ramp","tumbleweed","armadillo"],["barrel","ramp","twister","barrel"],["twister","armadillo","barrel","tumbleweed","ramp"]],"haz":["cactus","snake"],"air":["vulture","vulture","balloon"],"thief":"pirate_desert","gate":"_desert","trick":"Hit the ramps, blow up barrels, ride the twisters","dist":[2100,2600,3150],"sky":["#ff7f50","#ffe6a6"],"haze":"#ffd094","dust":"#f3c088"},
+	{"id":"snow","name":"Frostbite Pass","g":30.0,"pay":7.0,"segs":[["snowman","seal","penguins","ice"],["chair","chair","seal","penguins"],["ice","penguins","chair","snowman","seal"]],"haz":["icespike","snowball"],"air":["owl","owl","balloon"],"thief":"pirate_snow","gate":"_snow","trick":"Slide on ice, bowl over penguins, hop the ski lift","dist":[3000,3500,4100],"sky":["#3d86e8","#e4f5ff"],"haze":"#d8ecff","dust":"#ffffff"},
+	{"id":"moon","name":"Moon Base","g":21.0,"pay":12.5,"segs":[["alien","goo","rover","goo"],["ufo","goo","alien","rover"],["rover","ufo","goo","alien"]],"haz":["crystal","meteor"],"air":["satellite","satellite","portal"],"thief":"pirate_moon","gate":"_moon","trick":"Bounce on goo, beam up, jump through portals","dist":[4000,4700,5400],"sky":["#160d3d","#7a45b5"],"haze":"#8a62c9","dust":"#cfc6ee"},
 ]
 const TIERS := ["Standard","Express","Fragile"]
 const STAMPS_PER_ROUTE := 6
-const STAMP_ART := [["dog","hydrant","pool","trampoline","hedgehog","dest_suburb"],["truck","pirate","pigeon","box_pizza_smile","coin","dest_city"],["cactus","balloon","rocket","box_crate_smile","tape","dest_desert"],["snowman","icespike","box_cooler_smile","box_gift_smile","drone","dest_snow"],["alien","crystal","earth","box_safe_smile","box_gold_whee","dest_moon"]]
+const STAMP_ART := [["dog","hydrant","mower","trampoline","hedgehog","dest_suburb"],["taxi","hotdog","heli","pirate_city","pigeon","dest_city"],["armadillo","barrel","snake","pirate_desert","vulture","dest_desert"],["seal","penguin","snowball","pirate_snow","owl","dest_snow"],["ufo","goo","rover","pirate_moon","portal","dest_moon"]]
 const GOALS := [
 	{"id":"dist","text":"Fly %d m in one run","base":[120,250,400,600,900,1200,1600,2100,2700,3400,4200]},
 	{"id":"spots","text":"Hit %d bouncers","base":[8,15,30,50,80,120,180,250,350]},
-	{"id":"pirates","text":"Stop %d porch pirates","base":[2,5,10,18,30,45,65,90,120]},
+	{"id":"pirates","text":"Stop %d parcel thieves","base":[2,5,10,18,30,45,65,90,120]},
 	{"id":"combo","text":"Reach a x%d combo","base":[3,4,5,6,8,10,12,15]},
 	{"id":"perfect","text":"Land %d perfect stomps","base":[3,8,15,30,50,80,120,170]},
 	{"id":"coins","text":"Grab %d coins mid-air","base":[20,60,150,300,500,800,1200,2000]},
 	{"id":"priority","text":"Trigger Priority Mode %d times","base":[1,2,4,7,11,16,22,30]},
 	{"id":"deliver","text":"Deliver %d parcels","base":[1,2,4,6,9,12,15,20,30]},
-	{"id":"air","text":"Hit %d pigeons or drones","base":[3,8,15,25,40,60,90]},
+	{"id":"air","text":"Hit %d things in the air","base":[3,8,15,25,40,60,90]},
 	{"id":"bull","text":"Nail %d perfect launches","base":[1,3,6,10,16,24,35,50]},
 ]
 const DAILY := [150,250,400,0,700,1000,0] # 0 = a stamp
@@ -69,7 +69,7 @@ func gates(route:int,tier:int)->Array:
 	var d:float=ROUTES[route].dist[tier]
 	return [d*.55] if route==0 and tier==0 else [d*.38,d*.72]
 func gate_hp(route:int,tier:int)->float:
-	return [24.0,44.0,60.0][tier] if route==0 else 62.0+route*17.0+tier*9.0
+	return [24.0,44.0,60.0][tier] if route==0 else 62.0+route*20.0+tier*9.0
 func money(n:float)->String:
 	if n>=1e6: return "%.2fM"%(n/1e6)
 	if n>=1e5: return "%dK"%int(n/1e3)

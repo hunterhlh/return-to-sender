@@ -10,6 +10,7 @@ var recoil:=0.0; var aim:=false; var needle:=0.0; var clouds: Array=[]; var star
 var low: Node2D; var high: Node2D; var add: Node2D; var sky: ColorRect; var far: Node2D; var mid: Node2D
 var font: Font=preload("res://fonts/Display.ttf")
 const DEBRIS := [Color("#e8402f"),Color.WHITE,Color("#ffc22e")]
+const GATE_BITS := {"":DEBRIS,"_city":[Color("#ffc21f"),Color("#23263a"),Color.WHITE],"_desert":[Color("#b9783e"),Color("#8d5428"),Color("#e3bd92")],"_snow":[Color("#bfefff"),Color("#8fdcff"),Color.WHITE],"_moon":[Color("#c9d2ea"),Color("#6c5ce7"),Color("#8a94b8")]}
 const SKY := "shader_type canvas_item; uniform vec4 a:source_color; uniform vec4 b:source_color; uniform float sun=1.0; uniform float ar=1.78;
 void fragment(){ vec2 p=UV; vec3 c=mix(a.rgb,b.rgb,smoothstep(0.0,0.82,p.y)); float d=length((p-vec2(.78,.2))*vec2(ar,1.0)); c+=sun*vec3(1.0,.93,.72)*(.55*exp(-d*3.2)+.9*smoothstep(.085,.07,d)); COLOR=vec4(c,1.0);} "
 const HAZE := "shader_type canvas_item; uniform vec4 haze:source_color; uniform float k=.4; void fragment(){ vec4 t=texture(TEXTURE,UV)*COLOR; t.rgb=mix(t.rgb,haze.rgb,k*(.55+.45*UV.y)); COLOR=t; }"
@@ -126,7 +127,8 @@ func draw_low(n:Node2D)->void:
 		sprite(n,"warehouse",-6.5,.9); shadow(n,0,4.6)
 	if sx(sim.goal-8.0)<W: shadow(n,sim.goal,9.0,.4); sprite(n,"dest_"+id,sim.goal,.2)
 	for gt in sim.gate_list:
-		if absf(sx(gt.x)-W*.5)<W: sprite(n,"gatebroken" if gt.open else "gate",gt.x,-.2)
+		if absf(sx(gt.x)-W*.5)<W: sprite(n,("gatebroken" if gt.open else "gate")+sim.rd.gate,gt.x,-.2)
+	for p in sim.ices: draw_ice(n,p[0],p[1])
 	for e in sim.ents:
 		if e.dead: continue
 		var X:=sx(e.x); if X<-260.0 or X>W+260.0: continue
@@ -135,13 +137,31 @@ func draw_low(n:Node2D)->void:
 		match kd:
 			"coin": sc.x=maxf(.12,absf(cos(time*3.4+e.x*.25))); sprite(n,kd,e.x,y,1.05,0,sc); continue
 			"stamp","rocket","tape","balloon": y+=sin(ph*.4)*.25; r=sin(ph*.35)*.1
-			"pigeon": y+=sin(ph*.8)*.3; sc.y=1.0+.13*sin(ph*2.6)
-			"drone": y+=sin(ph*.5)*.3; r=sin(ph*.4)*.05
-			"pirate": y=absf(sin(ph*1.6))*.22; r=sin(ph*1.6)*.07; sc.x=-1.0
+			"pigeon","vulture","owl": y+=sin(ph*.8)*.3; sc.y=1.0+.13*sin(ph*(2.6 if kd=="pigeon" else 1.5))
+			"satellite": y+=sin(ph*.3)*.3; r=sin(ph*.25)*.35
+			"heli": r=.1+sin(ph*.4)*.05; y+=sin(ph*.5)*.2
+			"portal": sc=Vector2(1.0+.06*sin(ph*.6),1.0+.06*cos(ph*.6)); r=sin(ph*.2)*.08
+			"tumbleweed": r=-e.x*.9; y=1.0+absf(sin(e.x*.6))*.9; sprite(n,kd,e.x,y,1.0,r); shadow(n,e.x,2.2); continue
+			"snowball": r=-e.x*.8; sprite(n,kd,e.x,1.25,1.0,r); shadow(n,e.x,2.8); continue
+			"meteor":
+				if e.wait: continue
+				r=0.0
+			"twister": draw_twister(n,e); continue
+			"awning": draw_awning(n,e,sc); continue
+			"chair": draw_chair(n,e,sc); continue
+			"taxi","rover","mower": y=absf(sin(ph*2.2))*.05; r=sin(ph*1.7)*.012
+			"penguin": r=sin(ph*1.1)*.12; y=absf(sin(ph*1.1))*.12
+			"armadillo","snake": sc.y*=1.0+.04*sin(ph*.8)
+			"seal": r=sin(ph*.5)*.04
+			"goo": sc=Vector2(sc.x*(1.0+.06*sin(ph*.7)),sc.y*(1.0-.06*sin(ph*.7)))
+			"ufo": y+=sin(ph*.4)*.25; r=sin(ph*.3)*.08
+			"barrel": r=sin(ph*3.0)*.015
+			"thief": kd=sim.rd.thief; y=absf(sin(ph*1.6))*.22; r=sin(ph*1.6)*.07; sc.x=-1.0
 			"dog": y=absf(sin(ph*.8))*.1; r=sin(ph*.8)*.02
 			"alien","snowman": sc.y*=1.0+.03*sin(ph*.7)
 		if y<1.0: shadow(n,e.x,2.0*Sim.W.get(kd,1.0))
 		sprite(n,kd,e.x,y,1.0,r,sc)
+		if kd=="heli" and e==sim.carry_e: n.draw_line(Vector2(X,sy(e.y-1.6)),Vector2(sx(bx),sy(by+.9)),Color("#3a4364"),maxf(3.0,.09*px))
 	# cannon
 	if sx(6.0)>-300.0:
 		var a:=-deg_to_rad(40.0)+(sin(time*2.0)*.03 if sim.state=="ready" and not aim else 0.0); var kick:=recoil*recoil
@@ -157,6 +177,30 @@ func draw_low(n:Node2D)->void:
 		var st:=Vector2(1.0+sq,1.0-sq); if sim.stomping: st=Vector2(.84,1.2)
 		sprite(n,"box_%s_%s"%[box_id,face],bx,by,1.08*bscale,ang,st)
 	for p in parts: if not p.a: draw_part(n,p)
+
+func draw_ice(n:Node2D,a:float,b:float)->void:
+	if sx(b)<-20 or sx(a)>W+20: return
+	var y0:=sy(.75); var y1:=sy(-.6); var s:=.8*px; var xa:=sx(a); var xb:=sx(b)
+	n.draw_colored_polygon([Vector2(xa+s,y0),Vector2(xb+s*.4,y0),Vector2(xb-s*.4,y1),Vector2(xa-s,y1)],Color("#9fe4ff"))
+	n.draw_colored_polygon([Vector2(xa+s,y0),Vector2(xb+s*.4,y0),Vector2(xb+s*.1,lerpf(y0,y1,.42)),Vector2(xa+s*.2,lerpf(y0,y1,.42))],Color("#d4f5ff"))
+	var q:=a+1.0
+	while q<b-1.0: n.draw_line(Vector2(sx(q),lerpf(y0,y1,.75)),Vector2(sx(q+.9),lerpf(y0,y1,.3)),Color(1,1,1,.75),maxf(2.0,.08*px)); q+=2.7
+func draw_twister(n:Node2D,e:Dictionary)->void:
+	shadow(n,e.x,5.0,.45)
+	for i in 15:
+		var f:=i/14.0; var w:=lerpf(.8,3.1,f*f*.6+f*.4)*px; var X:=sx(e.x)+sin(time*3.1+f*5.0+e.ph)*.5*px*f; var Y:=sy(.3+f*(Sim.TWIST_H-1.0)); var ph:=time*11.0-i*1.1
+		n.draw_set_transform(Vector2(X,Y),sin(ph*.3)*.07,Vector2(1.0,.3)); n.draw_circle(Vector2.ZERO,w,Color(.80,.55,.34,.36)); n.draw_arc(Vector2.ZERO,w*.93,ph,ph+3.6,18,Color(1.0,.86,.62,.8),.3*px); n.draw_arc(Vector2.ZERO,w*.62,ph+2.2,ph+5.0,14,Color(.72,.45,.28,.6),.26*px)
+	n.draw_set_transform(Vector2.ZERO)
+func draw_awning(n:Node2D,e:Dictionary,_s:Vector2)->void:
+	var q:float=sim.t-e.hit; var dip:float=.45*exp(-5.0*q)*cos(20.0*q) if e.hit>=0.0 else 0.0; var y:float=e.y-dip
+	for sd in [-1,1]: n.draw_line(Vector2(sx(e.x+sd*2.0),sy(y+.2)),Vector2(sx(e.x+sd*2.0),sy(.3)),Color("#3a4364"),maxf(3.0,.14*px))
+	shadow(n,e.x,4.6,.35)
+	var m:Dictionary=ArtMeta.M["awning"]; var k:float=px/m.ppm; var h:float=m.oy+.62*m.ppm # the picture has long legs: use only its top
+	n.draw_texture_rect_region(tex("awning"),Rect2(sx(e.x)-m.ox*k,sy(y)-m.oy*k,m.w*k,h*k),Rect2(0,0,m.w,h))
+func draw_chair(n:Node2D,e:Dictionary,_s:Vector2)->void:
+	var c0:=Vector2(sx(e.x),sy(e.y+5.2)); var q:float=sim.t-e.hit; var swing:float=.28*exp(-2.0*q)*sin(9.0*q) if e.hit>=0.0 else sin(time*1.6+e.ph)*.04
+	n.draw_line(c0-Vector2(9.0,-1.3)*px,c0+Vector2(9.0,-1.3)*px,Color("#3a4364"),maxf(2.0,.07*px))
+	var m:Dictionary=ArtMeta.M["chair"]; var k:float=px/m.ppm; n.draw_set_transform(c0,swing,Vector2(k,k)); n.draw_texture(tex("chair"),Vector2(-m.ox,-m.oy+5.2*m.ppm)); n.draw_set_transform(Vector2.ZERO)
 
 func draw_part(n:Node2D,p:Dictionary)->void:
 	var f:float=p.t/p.l; var X:=sx(p.p.x); if X<-80.0 or X>W+80.0: return
@@ -183,9 +227,21 @@ func draw_add(n:Node2D)->void:
 		for i in 12: var h:=fposmod(sin(i*91.7)*437.5,1.0); var x:=fposmod(h*W*3.0-time*(1900.0+h*1400.0),W*1.4)-W*.2; n.draw_line(Vector2(x,H*(.04+.74*fposmod(h*7.3,1.0))),Vector2(x+W*(.09+.12*h),H*(.04+.74*fposmod(h*7.3,1.0))),Color(1,1,1,.13),2.5)
 	for e in sim.ents:
 		if e.dead: continue
-		if e.k in["stamp","rocket","tape","balloon"]:
+		if e.k in Sim.HAZ and e.k!="meteor":
+			var zh:=px*4.6; n.draw_texture_rect(tex("ui/glow"),Rect2(sx(e.x)-zh*.5,sy(e.y+.6)-zh*.42,zh,zh*.84),false,Color(1,.12,.08,.38+.12*sin(time*6.0)))
+		elif e.k in["stamp","rocket","tape","balloon"]:
 			var z:=px*4.2; var X:=sx(e.x)
 			if X>-100 and X<W+100: n.draw_texture_rect(tex("ui/glow"),Rect2(X-z*.5,sy(e.y)-z*.5,z,z),false,Color(1,.85,.4,.5))
+		elif e.k=="manhole": # steam: thick when it will launch you, a wisp when it won't
+			var on_:bool=sim.steaming(e); var top_:=7.0 if on_ else 1.6
+			for j in 9: var f:=fposmod(j/9.0+time*(1.5 if on_ else .7)+e.ph,1.0); var z3:=px*(.9+f*2.0)*(1.0 if on_ else .5); n.draw_texture_rect(tex("ui/puff"),Rect2(sx(e.x)-z3*.5+sin(j*3.0+time*2.0)*px*.25*f,sy(.4+f*top_)-z3*.5,z3,z3),false,Color(1,.97,.92,(.42 if on_ else .16)*(1.0-f)))
+		elif e.k=="ufo":
+			var b0:=Vector2(sx(e.x),sy(Sim.UFO_H-.7)); var w0:=.75*px; var w1:=2.4*px; var a2:=.34+.1*sin(time*8.0)
+			n.draw_polygon([b0+Vector2(-w0,0),b0+Vector2(w0,0),Vector2(b0.x+w1,sy(0)),Vector2(b0.x-w1,sy(0))],[Color(.75,1,.6,a2),Color(.75,1,.6,a2),Color(.5,1,.7,.08),Color(.5,1,.7,.08)])
+			for j in 4: var f:=fposmod(j/4.0+time*.7,1.0); var ww:=lerpf(w1,w0,f); n.draw_line(Vector2(b0.x-ww,sy(f*(Sim.UFO_H-1.0))),Vector2(b0.x+ww,sy(f*(Sim.UFO_H-1.0))),Color(.8,1,.7,.3*(1.0-f)+.08),3.0)
+		elif e.k=="portal" or e.k=="barrel" or e.k=="meteor":
+			if e.k=="meteor" and e.wait: continue
+			var z4:=px*(5.0 if e.k!="barrel" else 3.4); n.draw_texture_rect(tex("ui/glow"),Rect2(sx(e.x)-z4*.5,sy(e.y+(1.0 if e.k=="barrel" else 0.0))-z4*.5,z4,z4),false,Color(.4,.7,1,.6) if e.k=="portal" else Color(1,.4,.12,.4+.12*sin(time*9.0)))
 		elif e.k=="hydrant" and e.hit>=0.0 and sim.t-e.hit<1.1: 
 			for j in 7: var f:=fposmod(j/7.0+time*2.0,1.0); var z2:=px*(1.1+f*2.2); n.draw_texture_rect(tex("ui/puff"),Rect2(sx(e.x)-z2*.5+sin(j*3.0)*px*.3,sy(1.6+f*8.0)-z2*.5,z2,z2),false,Color(.35,.7,1.0,.55*(1.0-f)))
 	for p in parts: if p.a: draw_part(n,p)

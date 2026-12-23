@@ -6,6 +6,7 @@ Fire a cardboard box from a warehouse cannon and bounce it all the way to the po
 | | |
 |---|---|
 | ![Downtown](docs/img/downtown.jpg) | ![Customs gate](docs/img/customs.jpg) |
+| ![Cactus Highway](docs/img/desert.jpg) | ![Frostbite Pass](docs/img/snow.jpg) |
 | ![Moon Base](docs/img/moon.jpg) | ![Delivered](docs/img/delivered.jpg) |
 
 
@@ -24,12 +25,12 @@ Fire a cardboard box from a warehouse cannon and bounce it all the way to the po
 | `art_src/` | Scripts that sculpt and render all the art (needs `pip install bpy`, Python 3.13) |
 | `tools/` | Test bots, touch tests, screenshots |
 
-Tests: `godot --headless --path . -s tools/touch.gd` (controls), `tools/soak.gd` (long random play), `tools/bots.gd` (balance).
+Tests: `godot --headless --path . -s tools/touch.gd` (controls), `tools/soak.gd` (long random play), `tools/bots.gd` (balance), `tools/worlds.gd` (each world's special mechanics).
 
 Fonts: Lilita One and Nunito, both under the SIL Open Font License (licenses in `fonts/`). All art, music and sound were generated for this project.
 
 ## Status
-Early build (0.1). Phone builds need your own Apple signing secrets, and ads and purchases use test stand-ins until the plugins are installed.
+Early build (0.2). Phone builds need your own Apple signing secrets, and ads and purchases use test stand-ins until the plugins are installed.
 
 ## Rights
 Copyright 2026. All rights reserved. The code is public to look at and learn from; please don't republish the game or its art. The two fonts keep their own open licenses.

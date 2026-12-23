@@ -22,15 +22,24 @@ Left out on purpose: loot boxes, energy timers, streaks you lose for missing a d
 - Rewarded: double coins, one relaunch per run on a near miss, 3 free gifts a day.
 Based on: https://investgame.net/wp-content/uploads/2026/03/2026-03-26-st-adhybrid-monetization_wp.pdf
 
+## Every world plays differently (0.2)
+| World | Bouncers | Watch out for | Its own trick |
+|---|---|---|---|
+| Maple Street | Trampolines, dogs, pools, hydrants, mail trucks | Hedgehogs, a mower | Learn the ropes |
+| Downtown | Taxis, hot dog carts, awnings | Road work | Steam vents that only launch you while blowing, helicopters that carry you |
+| Cactus Highway | Armadillos, tumbleweeds, barrels | Cacti, snakes | Ramps turn speed into height, twisters, barrels clear spikes |
+| Frostbite Pass | Snowmen, seals, ski lift | Ice spikes, rolling snowballs | Ice keeps your speed, penguins bowl over for a strike bonus |
+| Moon Base | Goo, aliens, rovers | Crystals, falling meteors | Goo throws you higher the harder you land, UFO beams, portals |
+
+Each stretch between gates also has its own mix, set by `segs` in `data.gd`. Spiky things glow red.
+
 ## Playtest bots
 Three bot skill levels, 3 full careers each, buying upgrades as they go (medians).
 
 | | New | Average | Skilled |
 |---|---|---|---|
-| First delivery | run 6 | run 3 | run 1 |
-| Maple Street done | run 50 | run 27 | run 9 |
-| Everything delivered | about run 347* | run 172 | run 51 |
-| Time to finish | about 6 h* | 2.8 h | 0.7 h |
-| Typical flight | 46 s | 45 s | 36 s |
+| Everything delivered | run 252 | run 120 | run 64 |
+| Time to finish | 3.6 h | 1.6 h | 0.9 h |
+| Typical flight | 32 s | 30 s | 31 s |
 
-*2 of 3 finished within 420 runs. Bots measure pacing and difficulty. They cannot tell you whether it is fun.
+Bots measure pacing and difficulty. They cannot tell you whether it is fun.

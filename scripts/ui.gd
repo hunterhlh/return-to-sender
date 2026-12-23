@@ -59,7 +59,7 @@ func _ready()->void:
 	root=full(); add_child(root); safe()
 	hud=full(); hud.draw.connect(draw_hud); root.add_child(hud); hud.visible=false
 	var ps:=btn("",Color(NAVY,.75),func(): game.pause(),Vector2(64,60),26); ps.draw.connect(func(): ps.draw_rect(Rect2(21,16,8,24),Color.WHITE); ps.draw_rect(Rect2(35,16,8,24),Color.WHITE)); hud.add_child(at(ps,Control.PRESET_TOP_RIGHT,-76,12,-12,72))
-	hint_l=label("",44,Color.WHITE,null,14); hud.add_child(at(hint_l,Control.PRESET_CENTER_TOP,-500,150,500,230))
+	hint_l=label("",44,Color.WHITE,null,14); hud.add_child(at(hint_l,Control.PRESET_CENTER_TOP,-620,112,620,190))
 	home=full(); root.add_child(home); pop=full(); root.add_child(pop); top=full(); root.add_child(top)
 	toast_l=label("",30,Color.WHITE,null,12); top.add_child(at(toast_l,Control.PRESET_CENTER_TOP,-500,86,500,140)); toast_l.modulate.a=0
 	S.changed.connect(refresh); Money.club_changed.connect(refresh); Money.message.connect(toast); Money.test_ad.connect(show_test_ad); Money.test_buy.connect(show_test_buy)
@@ -238,7 +238,7 @@ func revive_panel(left:int,yes:Callable,no:Callable)->void:
 
 # ---- results ----
 func results(r:Dictionary)->void:
-	hud.visible=false; var won:bool=r.result=="delivered"; var v:=panel({"delivered":"DELIVERED!","stopped":"Out of bounce!","customs":"Held at customs!","broken":"Damaged in transit!"}[r.result],1180,596,false); v.add_theme_constant_override("separation",10)
+	hud.visible=false; var won:bool=r.result=="delivered"; var v:=panel({"delivered":"DELIVERED!","stopped":"Out of bounce!","customs":"Held at the gate!","broken":"Damaged in transit!"}[r.result],1180,596,false); v.add_theme_constant_override("separation",10)
 	var h:=row(22); v.add_child(h); var a:=col(6); a.custom_minimum_size.x=470; h.add_child(a)
 	if won: a.add_child(stars_row(r.stars,64))
 	else: a.add_child(kids(row(14),[pic(art("box_%s_%s"%[S.d.box,"ouch"]),104,96),label("%d m"%r.dist,58)]))
